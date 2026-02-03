@@ -53,7 +53,7 @@ Build an API service (using python and flask), by the following specifications.
 2. ##### "Auto-complete" endpoint
     - This end point will get a simple query-string argument (like: "gr")
     - Will return the Pokemon objects that one of their TEXT fields contains (as a prefix of a word) our query-string-argument
-    - Implement some simple caching for those search API
+    - Implement some **simple caching** for those search API
     
     **NOTICE** - Pokemon's TEXT fields can change often (tomorrow we will add evolve_to field). Design your solution, knowing that our autocomplete should support those new fields as well!
     
@@ -160,22 +160,120 @@ Build an API service (using python and flask), by the following specifications.
        }
     ]
     ````
-
-### Theoretical Part (NO CODE)
-
-Now we would like to collect usage-log, of our API (in your service), as used by our users.
-
-- We want to log all requests, even if they had failed
-- We want to be able to identify the order of which a specific user, used our API (assume that there is a authentication mechanism)
-- We may have multiple instances of the server you created. 
-- In the future we would want to run analytics over those logs, so it would be a nice benefit to have easy and simple access to them
-
-##### Questions, answer in your words:
-
-- How would you implement it? where would you store it? 
-- What would you do differently in a much larger scale of data and usage
-
-~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*
+3. ##### Extend your API service to manage Pokémon trainers using PostgreSQL and SQLAlchemy.
+   1. ###### Trainer Model
+      Each trainer will have the following fields:
+      * trainer_id: Integer 
+      * name: String 
+      * home_region: String (one of: "Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar")
+      * rank: String (one of: "Rookie", "Intermediate", "Advanced")
+   2. ###### Endpoints
+      1. Create Trainer Endpoint
+         * Method: POST
+         * URL: /api/trainers
+         * Request Body: JSON object representing a trainer
+         * Response: JSON object of the created trainer
+      2. Get Trainer Endpoint
+         * Method: GET
+         * URL: /api/trainers/<trainer_id>
+         * Response: JSON object of the requested trainer
+      3. Get All Trainers Endpoint
+         * Method: GET
+         * URL: /api/trainers
+         * Response: JSON array of all trainers
+4. ##### Catch a Pokemon - Redis Integration
+   ###### Catch Pokemon Endpoint
+      * Method: POST
+      * URL: /api/catch
+      * Accepts a JSON object containing *trainer_id* and *pokadex_id*. 
+      * Saves the caught Pokémon for the trainer in Redis. 
+      * If the Pokémon is already caught by the same trainer, it will not be added again (no duplicates). 
+      * If the trainer catches multiple Pokémon, the list will be extended.
+      * If the trainer_id or pokadex_id does not exist, return an appropriate error message and status code (400 or 404).
+   ###### Example Request:
+   ````
+   {
+       "trainer_id": 1,
+       "pokemon_id": 25
+   }
+   ````
+   ###### Example Response (after catching Pikachu):
+   ````
+   {
+       "trainer_id": 1,
+       "caught_pokemon": [
+         {
+         "pokadex_id": 25,
+         "name": "Pikachu",
+         "nickname": "Baruh Ha Gever",
+         "level": 60,
+         "type": "ELECTRIC",
+         "skills": [
+             "Tail Whip",
+             "Thunder Shock",
+             "Growl",
+             "Play Nice",
+             "Quick Attack",
+             "Electro Ball",
+             "Thunder Wave"
+         ]
+         }
+      ]
+   }
+   ````
+   ###### Example Request (catching Bulbasaur next):
+   ````
+   {
+       "trainer_id": 1,
+       "pokemon_id": 1
+   }
+   ````
+   ###### Example Response:
+   ````
+   {
+       "trainer_id": 1,
+       "caught_pokemon": [
+         {
+         "pokadex_id": 25,
+         "name": "Pikachu",
+         "nickname": "Baruh Ha Gever",
+         "level": 60,
+         "type": "ELECTRIC",
+         "skills": [
+             "Tail Whip",
+             "Thunder Shock",
+             "Growl",
+             "Play Nice",
+             "Quick Attack",
+             "Electro Ball",
+             "Thunder Wave"
+         ]
+         },
+         {
+         "pokadex_id": 1,
+         "name": "Bulbasaur",
+         "nickname": "Gavrial",
+         "level": 20,
+         "type": "GRASS",
+         "skills": [
+            "Tackle",
+            "Growl",
+            "Vine Whip",
+            "Poison Powder",
+            "Sleep Powder",
+            "Take Down",
+            "Razor Leaf",
+            "Growth"
+         ]
+         }
+      ]
+   }
+   ````
+5. ##### Improved Autocomplete Caching with Redis
+   * When the autocomplete endpoint /api/autocomplete/{query} is called, check Redis for a cached result first.
+   * If found, return the cached result. 
+   * If not found, perform the search using ElasticSearch, cache the result in Redis, and return it. 
+   * Cached autocomplete results should expire after a short period (e.g., 5 minutes), to keep searches fresh as Pokémon data changes.
 
 
 ### Set Up for Code part
@@ -192,4 +290,6 @@ Notice that if the content of ``requirements.txt`` or `Dockerfiile` is changes, 
    
    
 For ElasticSearch index creation, run : ``recreate_es_index.sh``
-It will delete tbe current index, if exists, and create a new "pokemon" index. 
+It will delete the current index, if exists, and create a new "pokemon" index.
+
+~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*~*

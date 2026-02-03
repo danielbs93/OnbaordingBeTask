@@ -1,0 +1,5 @@
+.idea
+.venv
+.vscode
+r.md
+__pycache__/
